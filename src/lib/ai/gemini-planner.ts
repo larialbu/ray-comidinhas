@@ -6,15 +6,24 @@ import {
   type GeneratedWeeklyPlan,
 } from "./schemas";
 
-const PRIMARY_MODEL = process.env.GEMINI_MODEL || "gemini-flash-latest";
+const PRIMARY_MODEL = process.env.GEMINI_MODEL || "gemini-flash-lite-latest";
 const FALLBACK_MODELS = [
   "gemini-flash-lite-latest",
   "gemini-flash-latest",
+  "gemini-3.5-flash-lite",
+  "gemini-3.5-flash",
+  "gemini-3.6-flash",
+  "gemini-3.7-flash",
+  "gemini-3.8-flash",
+  "gemini-3.1-flash-lite",
+  "gemini-4-helium",
   PRIMARY_MODEL,
   "gemini-pro-latest",
   "gemma-4-31b-it",
+  "gemma-4-26b-a4b-it",
 ];
-const GEMINI_TIMEOUT_MS = 25_000;
+const GEMINI_TIMEOUT_MS = 18_000;
+const GLOBAL_BUDGET_MS = 50_000;
 
 export class GeminiUpstreamError extends Error {
   constructor(message: string) {
@@ -99,9 +108,14 @@ async function requestGenerateContent(
 
 async function generateTextWithFallback(input: string): Promise<string> {
   const candidates = Array.from(new Set(FALLBACK_MODELS));
+  const startedAt = Date.now();
   let lastError: unknown;
 
   for (const model of candidates) {
+    if (Date.now() - startedAt > GLOBAL_BUDGET_MS) {
+      break;
+    }
+
     try {
       return await requestGenerateContent(model, input);
     } catch (err) {
@@ -117,7 +131,9 @@ async function generateTextWithFallback(input: string): Promise<string> {
   }
 
   if (lastError instanceof GeminiUpstreamError) {
-    throw lastError;
+    throw new GeminiUpstreamError(
+      "Os servidores do Gemini estão com pico de demanda agora. Tente novamente em alguns segundos."
+    );
   }
   throw new GeminiUpstreamError(
     "Todos os modelos Gemini estão temporariamente ocupados. Tente novamente em instantes."
