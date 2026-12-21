@@ -8,16 +8,13 @@ import {
 
 const PRIMARY_MODEL = process.env.GEMINI_MODEL || "gemini-flash-latest";
 const FALLBACK_MODELS = [
-  PRIMARY_MODEL,
-  "gemini-flash-latest",
   "gemini-flash-lite-latest",
+  "gemini-flash-latest",
+  PRIMARY_MODEL,
+  "gemini-pro-latest",
   "gemma-4-31b-it",
-  "gemma-4-26b-a4b-it",
 ];
-const INTERACTIONS_URL =
-  "https://generativelanguage.googleapis.com/v1beta/interactions";
-// Timeout curto por tentativa para dar tempo de trocar de modelo antes do limite de 60s da Vercel
-const GEMINI_TIMEOUT_MS = 20_000;
+const GEMINI_TIMEOUT_MS = 25_000;
 
 export class GeminiUpstreamError extends Error {
   constructor(message: string) {
@@ -26,17 +23,19 @@ export class GeminiUpstreamError extends Error {
   }
 }
 
-interface InteractionStep {
-  type?: string;
-  content?: { type?: string; text?: string }[];
+interface GenerateContentResponse {
+  candidates?: {
+    content?: {
+      parts?: { text?: string }[];
+    };
+  }[];
+  error?: { message?: string; code?: number; status?: string };
 }
 
-interface InteractionResponse {
-  steps?: InteractionStep[];
-  error?: { message?: string; code?: string };
-}
-
-async function requestInteraction(model: string, input: string): Promise<string> {
+async function requestGenerateContent(
+  model: string,
+  prompt: string
+): Promise<string> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     throw new GeminiUpstreamError(
@@ -46,33 +45,41 @@ async function requestInteraction(model: string, input: string): Promise<string>
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    model
+  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  const body: Record<string, unknown> = {
+    contents: [{ parts: [{ text: prompt }] }],
+  };
+
+  if (model.startsWith("gemini-")) {
+    body.generationConfig = { responseMimeType: "application/json" };
+  }
 
   try {
-    const res = await fetch(INTERACTIONS_URL, {
+    const res = await fetch(url, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey,
-      },
-      body: JSON.stringify({ model, input }),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
       signal: controller.signal,
     });
 
-    const data = (await res.json().catch(() => ({}))) as InteractionResponse;
+    const data = (await res.json().catch(() => ({}))) as GenerateContentResponse;
 
     if (!res.ok || data.error) {
-      const errCode = data.error?.code ?? String(res.status);
+      const errCode = data.error?.status ?? String(res.status);
       const errMsg = data.error?.message ?? "Erro na API do Gemini.";
       throw new GeminiUpstreamError(`${errCode}: ${errMsg}`);
     }
 
-    const outputStep = [...(data.steps ?? [])]
-      .reverse()
-      .find((s) => s.type === "model_output");
-    const text = outputStep?.content?.find((c) => c.type === "text")?.text;
+    const text = data.candidates?.[0]?.content?.parts
+      ?.map((p) => p.text ?? "")
+      .join("")
+      .trim();
 
     if (!text) {
-      throw new GeminiUpstreamError("Resposta vazia do Gemini.");
+      throw new GeminiUpstreamError(`Resposta vazia do modelo ${model}.`);
     }
     return text;
   } catch (err) {
@@ -96,7 +103,7 @@ async function generateTextWithFallback(input: string): Promise<string> {
 
   for (const model of candidates) {
     try {
-      return await requestInteraction(model, input);
+      return await requestGenerateContent(model, input);
     } catch (err) {
       lastError = err;
       console.warn(
