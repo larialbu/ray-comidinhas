@@ -1,9 +1,12 @@
-const CACHE_NAME = "comidinhas-da-ray-v1";
+const CACHE_NAME = "comidinhas-da-ray-v2";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(["/icon.svg", "/icon-192.png"]))
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.addAll(["/icon.svg", "/icon-192.png"]))
+      .catch(() => {})
   );
 });
 
@@ -34,6 +37,15 @@ self.addEventListener("fetch", (event) => {
   }
 
   event.respondWith(
-    fetch(request).catch(() => caches.match(request))
+    fetch(request).catch(async () => {
+      const cached = await caches.match(request);
+      return (
+        cached ||
+        new Response("Sem conexão no momento.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8" },
+        })
+      );
+    })
   );
 });
