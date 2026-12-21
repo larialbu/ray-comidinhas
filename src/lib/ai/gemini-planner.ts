@@ -16,7 +16,8 @@ const FALLBACK_MODELS = [
 ];
 const INTERACTIONS_URL =
   "https://generativelanguage.googleapis.com/v1beta/interactions";
-const GEMINI_TIMEOUT_MS = 180_000;
+// Timeout curto por tentativa para dar tempo de trocar de modelo antes do limite de 60s da Vercel
+const GEMINI_TIMEOUT_MS = 20_000;
 
 export class GeminiUpstreamError extends Error {
   constructor(message: string) {
@@ -76,6 +77,11 @@ async function requestInteraction(model: string, input: string): Promise<string>
     return text;
   } catch (err) {
     if (err instanceof GeminiUpstreamError) throw err;
+    if (err instanceof Error && err.name === "AbortError") {
+      throw new GeminiUpstreamError(
+        `timeout: modelo ${model} excedeu ${GEMINI_TIMEOUT_MS / 1000}s.`
+      );
+    }
     throw new GeminiUpstreamError(
       "Não foi possível conectar ao Gemini agora. Tente novamente em instantes."
     );
@@ -146,6 +152,7 @@ PREFERÊNCIA DE MARMITAS/REPETIÇÕES: ${
 PEDIDO DO CHAT:
 "${input.message}"
 
+Mantenha os passos de preparo objetivos (3 a 4 passos curtos por receita) para resposta rápida.
 Retorne APENAS um JSON válido (sem texto extra) com o formato:
 {
   "days": [
