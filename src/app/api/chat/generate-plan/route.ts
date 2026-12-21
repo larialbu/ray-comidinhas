@@ -11,6 +11,8 @@ import {
 } from "@/lib/supabase/plan-repository";
 import type { Profile } from "@/lib/types/domain";
 
+export const maxDuration = 60;
+
 export async function POST(request: Request) {
   const startedAt = Date.now();
 

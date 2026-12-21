@@ -16,7 +16,7 @@ const FALLBACK_MODELS = [
 ];
 const INTERACTIONS_URL =
   "https://generativelanguage.googleapis.com/v1beta/interactions";
-const GEMINI_TIMEOUT_MS = 90_000;
+const GEMINI_TIMEOUT_MS = 180_000;
 
 export class GeminiUpstreamError extends Error {
   constructor(message: string) {
