@@ -6,8 +6,10 @@ import {
   type GeneratedWeeklyPlan,
 } from "./schemas";
 
-const PRIMARY_MODEL = process.env.GEMINI_MODEL || "gemini-flash-lite-latest";
+const PRIMARY_MODEL = process.env.GEMINI_MODEL || "gemini-3-flash-preview";
 const FALLBACK_MODELS = [
+  "gemini-3-flash-preview",
+  "gemini-3.1-flash-lite-preview",
   "gemini-flash-lite-latest",
   "gemini-flash-latest",
   "gemini-3.5-flash-lite",
