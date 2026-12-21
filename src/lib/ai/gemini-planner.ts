@@ -22,8 +22,8 @@ const FALLBACK_MODELS = [
   "gemma-4-31b-it",
   "gemma-4-26b-a4b-it",
 ];
-const GEMINI_TIMEOUT_MS = 18_000;
-const GLOBAL_BUDGET_MS = 50_000;
+const GEMINI_TIMEOUT_MS = 28_000;
+const GLOBAL_BUDGET_MS = 52_000;
 
 export class GeminiUpstreamError extends Error {
   constructor(message: string) {
@@ -172,10 +172,12 @@ PREFERÊNCIA DE MARMITAS/REPETIÇÕES: ${
       : "Desativado — varie os pratos ao longo da semana."
   }
 
-PEDIDO DO CHAT:
+PEDIDO DO CHAT (OBRIGATÓRIO — siga exatamente todas as restrições, ingredientes pedidos e proibições deste pedido):
 "${input.message}"
 
-Mantenha os passos de preparo objetivos (3 a 4 passos curtos por receita) para resposta rápida.
+REGRAS DE RESPOSTA RÁPIDA:
+- Respeite 100% o pedido do chat acima (ex.: se pedir sem whey, sem açúcar, com leite desnatado, etc., nunca inclua itens proibidos).
+- Use de 3 a 5 ingredientes principais por prato e 2 a 3 passos curtos de preparo.
 Retorne APENAS um JSON válido (sem texto extra) com o formato:
 {
   "days": [
