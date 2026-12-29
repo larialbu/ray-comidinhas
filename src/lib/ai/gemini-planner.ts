@@ -227,6 +227,7 @@ Retorne APENAS um JSON válido (sem texto extra) com o formato:
     return parseGeneratedWeeklyPlan(text);
   } catch (err) {
     if (err instanceof GeminiUpstreamError) throw err;
+    console.error("parseGeneratedWeeklyPlan_error", err);
     throw new GeminiUpstreamError(
       "Não foi possível gerar o cardápio agora. Tente novamente em instantes."
     );
