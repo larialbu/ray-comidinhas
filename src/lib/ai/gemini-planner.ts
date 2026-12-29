@@ -24,8 +24,8 @@ const FALLBACK_MODELS = [
   "gemma-4-31b-it",
   "gemma-4-26b-a4b-it",
 ];
-const GEMINI_TIMEOUT_MS = 28_000;
-const GLOBAL_BUDGET_MS = 52_000;
+const GEMINI_TIMEOUT_MS = 45_000;
+const GLOBAL_BUDGET_MS = 54_000;
 
 export class GeminiUpstreamError extends Error {
   constructor(message: string) {
@@ -65,7 +65,13 @@ async function requestGenerateContent(
   };
 
   if (model.startsWith("gemini-")) {
-    body.generationConfig = { responseMimeType: "application/json" };
+    const genConfig: Record<string, unknown> = {
+      responseMimeType: "application/json",
+    };
+    if (model.includes("flash")) {
+      genConfig.thinkingConfig = { thinkingBudget: 0 };
+    }
+    body.generationConfig = genConfig;
   }
 
   try {
